@@ -1,1 +1,4 @@
-{"sqlitepath":"/db"}
+{
+  "sqlitepath": "/db",
+  "kleinanzeigenApiUrl": "http://localhost:8000"
+}
