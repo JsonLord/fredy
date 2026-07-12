@@ -33,6 +33,7 @@ export default function JobMutator() {
   const t = useTranslation();
 
   const SPEC_FILTERS = [
+    { key: 'minPrice', translation: t('jobs.mutation.filterMinPrice') },
     { key: 'maxPrice', translation: t('jobs.mutation.filterMaxPrice') },
     { key: 'minSize', translation: t('jobs.mutation.filterMinSize') },
     { key: 'minRooms', translation: t('jobs.mutation.filterMinRooms') },
@@ -50,6 +51,7 @@ export default function JobMutator() {
   const sourceJob = jobToBeEdit || jobToClone;
 
   const defaultBlacklist = sourceJob?.blacklist || [];
+  const defaultWhitelist = sourceJob?.whitelist || [];
   const defaultName = jobToClone ? `Copy of - ${sourceJob?.name}` : sourceJob?.name || null;
   const defaultProviderData = sourceJob?.provider || [];
   const defaultNotificationAdapter = sourceJob?.notificationAdapter || [];
@@ -65,6 +67,7 @@ export default function JobMutator() {
   const [providerData, setProviderData] = useState(defaultProviderData);
   const [name, setName] = useState(defaultName);
   const [blacklist, setBlacklist] = useState(defaultBlacklist);
+  const [whitelist, setWhitelist] = useState(defaultWhitelist);
   const [notificationAdapterData, setNotificationAdapterData] = useState(defaultNotificationAdapter);
   const [shareWithUsers, setShareWithUsers] = useState(defaultShareWithUsers);
   const [enabled, setEnabled] = useState(defaultEnabled);
@@ -102,6 +105,7 @@ export default function JobMutator() {
         shareWithUsers,
         name,
         blacklist,
+        whitelist,
         spatialFilter,
         specFilter,
         enabled,
@@ -227,6 +231,18 @@ export default function JobMutator() {
               setEditNotificationAdapter(adapterId);
               setNotificationCreationVisibility(true);
             }}
+          />
+        </SegmentPart>
+        <Divider margin="1rem" />
+        <SegmentPart
+          Icon={IconFilter}
+          name={t('jobs.mutation.sectionWhitelist')}
+          helpText={t('jobs.mutation.whitelistHelp')}
+        >
+          <TagInput
+            value={whitelist || []}
+            placeholder={t('jobs.mutation.whitelistPlaceholder')}
+            onChange={(v) => setWhitelist([...v])}
           />
         </SegmentPart>
         <Divider margin="1rem" />

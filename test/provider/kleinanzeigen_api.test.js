@@ -11,6 +11,7 @@ vi.mock('../../lib/api/kleinanzeigenApiClient.js', () => ({
   getInserate: vi.fn(),
   getInserateByUrl: vi.fn(),
   getInseratDetails: vi.fn(),
+  convertUrl: vi.fn(),
 }));
 
 // Mock settingsStorage to avoid DB calls in provider init/config
@@ -46,7 +47,7 @@ describe('Kleinanzeigen API Provider', () => {
     expect(results[0].adid).toBe('12345');
   });
 
-  it('should use getInserateByUrl for URL search', async () => {
+  it('should use getInserateByUrl for URL search when conversion fails', async () => {
     const url = 'https://www.kleinanzeigen.de/s-autos/c216';
     const mockData = {
       success: true,
@@ -59,11 +60,46 @@ describe('Kleinanzeigen API Provider', () => {
         },
       ],
     };
+    vi.mocked(kleinanzeigenApiClient.convertUrl).mockResolvedValue(null);
     vi.mocked(kleinanzeigenApiClient.getInserateByUrl).mockResolvedValue(mockData);
 
     const results = await config.getListings(url);
 
+    expect(kleinanzeigenApiClient.convertUrl).toHaveBeenCalledWith(url);
     expect(kleinanzeigenApiClient.getInserateByUrl).toHaveBeenCalledWith(url, 1);
+    expect(results).toHaveLength(1);
+  });
+
+  it('should use getInserate with converted params for URL search', async () => {
+    const url = 'https://www.kleinanzeigen.de/s-autos/c216';
+    const mockConverted = {
+      inserate_params: {
+        query: 'volkswagen',
+        location: 'Berlin',
+      },
+    };
+    const mockData = {
+      success: true,
+      data: [
+        {
+          adid: '67890',
+          url: '/s-anzeige/car/67890',
+          title: 'Test Car',
+          price: '5000',
+        },
+      ],
+    };
+    vi.mocked(kleinanzeigenApiClient.convertUrl).mockResolvedValue(mockConverted);
+    vi.mocked(kleinanzeigenApiClient.getInserate).mockResolvedValue(mockData);
+
+    const results = await config.getListings(url);
+
+    expect(kleinanzeigenApiClient.convertUrl).toHaveBeenCalledWith(url);
+    expect(kleinanzeigenApiClient.getInserate).toHaveBeenCalledWith({
+      query: 'volkswagen',
+      location: 'Berlin',
+      page_count: 1,
+    });
     expect(results).toHaveLength(1);
   });
 
@@ -97,6 +133,8 @@ describe('Kleinanzeigen API Provider', () => {
       data: {
         location: { zip: '12345', city: 'Berlin' },
         description: 'Detailed description',
+        details: { Color: 'Red' },
+        seller: { name: 'John' },
       },
     };
     vi.mocked(kleinanzeigenApiClient.getInseratDetails).mockResolvedValue(mockDetail);
@@ -106,5 +144,7 @@ describe('Kleinanzeigen API Provider', () => {
     expect(kleinanzeigenApiClient.getInseratDetails).toHaveBeenCalledWith('12345');
     expect(enriched.address).toBe('12345 Berlin');
     expect(enriched.description).toBe('Detailed description');
+    expect(enriched.attributes.Color).toBe('Red');
+    expect(enriched.seller.name).toBe('John');
   });
 });
